@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Om Singh — Cyber Security Engineer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#090c10;
+    --surface:#0f141b;
+    --surface-2:#141b24;
+    --line:#1f2933;
+    --text:#dbe4ee;
+    --muted:#6c7b8f;
+    --accent:#4fd1c5;
+    --accent-dim:#2a5d58;
+    --warn:#f0a94e;
+    --danger:#e15b5b;
+    --mono:'JetBrains Mono', monospace;
+    --sans:'Inter', sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.6;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--accent);color:#000;}
+
+  .grid-bg{
+    position:fixed;inset:0;
+    background-image:
+      linear-gradient(rgba(79,209,197,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,209,197,0.035) 1px, transparent 1px);
+    background-size:40px 40px;
+    pointer-events:none;
+    z-index:0;
+    mask-image:radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 100%);
+  }
+
+  #matrixCanvas{
+    position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.5;
+    mask-image:radial-gradient(ellipse 70% 50% at 50% 0%, black 20%, transparent 85%);
+  }
+
+  #scrollbar{
+    position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--warn));
+    z-index:100;width:0%;transition:width .1s linear;box-shadow:0 0 8px var(--accent);
+  }
+
+  .cursor-ring{
+    position:fixed;width:22px;height:22px;border:1px solid var(--accent);border-radius:50%;
+    pointer-events:none;z-index:200;transform:translate(-50%,-50%);
+    transition:width .15s,height .15s,background .15s,border-color .15s;
+    mix-blend-mode:screen;
+  }
+  @media(hover:none){.cursor-ring{display:none;}}
+
+  .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease, transform .7s ease;}
+  .reveal.in{opacity:1;transform:translateY(0);}
+
+  .glitch{position:relative;cursor:default;}
+  .glitch:hover{animation:glitch-skew .3s infinite;}
+  .glitch:hover::before, .glitch:hover::after{
+    content:attr(data-text);position:absolute;top:0;left:0;width:100%;height:100%;
+    background:var(--bg);overflow:hidden;
+  }
+  .glitch:hover::before{
+    left:2px;text-shadow:-2px 0 var(--danger);animation:glitch-anim-1 .3s infinite linear alternate-reverse;
+  }
+  .glitch:hover::after{
+    left:-2px;text-shadow:-2px 0 var(--accent), 2px 2px var(--warn);animation:glitch-anim-2 .3s infinite linear alternate-reverse;
+  }
+  @keyframes glitch-anim-1{0%{clip-path:inset(20% 0 60% 0);}50%{clip-path:inset(60% 0 5% 0);}100%{clip-path:inset(10% 0 70% 0);}}
+  @keyframes glitch-anim-2{0%{clip-path:inset(70% 0 5% 0);}50%{clip-path:inset(15% 0 55% 0);}100%{clip-path:inset(45% 0 25% 0);}}
+  @keyframes glitch-skew{0%{transform:skew(0deg);}20%{transform:skew(0.6deg);}40%{transform:skew(-0.6deg);}60%{transform:skew(0.3deg);}100%{transform:skew(0deg);}}
+
+  .stats-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:36px;}
+  .stat{background:var(--surface);padding:20px 16px;text-align:center;}
+  .stat .num{font-family:var(--mono);font-size:28px;font-weight:800;color:var(--accent);}
+  .stat .lbl{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px;letter-spacing:0.5px;text-transform:uppercase;}
+
+  .proj-card{will-change:transform;}
+
+  header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(9,12,16,0.85);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  nav{
+    max-width:1000px;margin:0 auto;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 24px;
+  }
+  .logo{
+    font-family:var(--mono);font-weight:700;font-size:15px;color:var(--text);
+    letter-spacing:0.5px;
+  }
+  .logo span{color:var(--accent);}
+  .navlinks{display:flex;gap:28px;list-style:none;font-family:var(--mono);font-size:13px;}
+  .navlinks a{color:var(--muted);text-decoration:none;transition:color .2s;}
+  .navlinks a:hover{color:var(--accent);}
+  .status{
+    display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--accent);
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+  section{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:100px 24px;}
+
+  /* HERO */
+  .hero{padding-top:80px;padding-bottom:60px;}
+  .term{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:8px;
+    overflow:hidden;
+    box-shadow:0 20px 60px rgba(0,0,0,0.5);
+  }
+  .term-bar{
+    display:flex;align-items:center;gap:8px;
+    padding:10px 14px;background:var(--surface-2);
+    border-bottom:1px solid var(--line);
+  }
+  .term-bar span{width:10px;height:10px;border-radius:50%;background:#333;}
+  .term-bar .t1{background:#e15b5b;}
+  .term-bar .t2{background:#f0a94e;}
+  .term-bar .t3{background:#4fd1c5;}
+  .term-title{margin-left:10px;font-family:var(--mono);font-size:12px;color:var(--muted);}
+  .term-body{padding:24px 22px;font-family:var(--mono);font-size:14px;min-height:230px;}
+  .term-line{color:var(--muted);margin-bottom:8px;}
+  .term-line .prompt{color:var(--accent);}
+  .term-out{color:var(--text);opacity:0;animation:fadeIn .3s forwards;}
+  .term-out.warn{color:var(--warn);}
+  .term-out.ok{color:var(--accent);}
+  @keyframes fadeIn{to{opacity:1;}}
+  .cursor{display:inline-block;width:8px;height:16px;background:var(--accent);animation:blink 1s step-end infinite;vertical-align:middle;}
+  @keyframes blink{50%{opacity:0;}}
+
+  .hero-name{
+    font-family:var(--mono);font-weight:800;font-size:clamp(36px,7vw,64px);
+    margin-top:36px;letter-spacing:-1px;line-height:1.05;
+  }
+  .hero-role{
+    font-family:var(--mono);color:var(--accent);font-size:16px;margin-top:10px;
+  }
+  .hero-desc{max-width:600px;color:var(--muted);margin-top:16px;font-size:16px;}
+  .hero-links{display:flex;gap:14px;margin-top:28px;flex-wrap:wrap;}
+  .btn{
+    font-family:var(--mono);font-size:13px;padding:10px 18px;border-radius:6px;
+    text-decoration:none;border:1px solid var(--line);color:var(--text);
+    transition:all .2s;
+  }
+  .btn:hover{border-color:var(--accent);color:var(--accent);}
+  .btn.primary{background:var(--accent);color:#04120f;border-color:var(--accent);font-weight:700;}
+  .btn.primary:hover{background:transparent;color:var(--accent);}
+
+  /* SECTION LABEL */
+  .eyebrow{
+    font-family:var(--mono);font-size:12px;color:var(--accent);
+    display:flex;align-items:center;gap:10px;margin-bottom:14px;
+  }
+  .eyebrow::before{content:'//';color:var(--accent-dim);}
+  h2.sec-title{font-family:var(--mono);font-size:clamp(24px,4vw,32px);font-weight:700;margin-bottom:36px;}
+
+  /* ABOUT */
+  .about-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:40px;align-items:start;}
+  .about-text p{color:var(--muted);margin-bottom:14px;font-size:15.5px;}
+  .about-text strong{color:var(--text);}
+  .info-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;
+    font-family:var(--mono);font-size:13px;
+  }
+  .info-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);}
+  .info-row:last-child{border-bottom:none;}
+  .info-row .k{color:var(--muted);}
+  .info-row .v{color:var(--text);text-align:right;}
+
+  /* EXPERIENCE */
+  .exp-item{
+    display:grid;grid-template-columns:150px 1fr;gap:24px;
+    padding:26px 0;border-top:1px solid var(--line);
+  }
+  .exp-item:last-child{border-bottom:1px solid var(--line);}
+  .exp-date{font-family:var(--mono);color:var(--muted);font-size:13px;padding-top:2px;}
+  .exp-role{font-weight:700;font-size:17px;margin-bottom:2px;}
+  .exp-org{color:var(--accent);font-family:var(--mono);font-size:13px;margin-bottom:12px;}
+  .exp-item ul{padding-left:18px;color:var(--muted);font-size:14.5px;}
+  .exp-item li{margin-bottom:6px;}
+
+  /* PROJECTS */
+  .proj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;}
+  .proj-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:8px;
+    padding:22px;transition:transform .2s, border-color .2s;position:relative;overflow:hidden;
+  }
+  .proj-card:hover{transform:translateY(-4px);border-color:var(--accent-dim);}
+  .proj-card::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:2px;
+    background:linear-gradient(90deg,var(--accent),transparent);
+  }
+  .proj-tag{font-family:var(--mono);font-size:11px;color:var(--warn);letter-spacing:1px;margin-bottom:10px;}
+  .proj-name{font-weight:700;font-size:17px;margin-bottom:10px;}
+  .proj-stack{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+  .proj-stack span{
+    font-family:var(--mono);font-size:11px;color:var(--accent);
+    border:1px solid var(--accent-dim);padding:3px 8px;border-radius:20px;
+  }
+  .proj-card p{color:var(--muted);font-size:14px;}
+
+  /* SKILLS */
+  .skill-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;}
+  .skill-group{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;}
+  .skill-group h3{font-family:var(--mono);font-size:12px;color:var(--accent);margin-bottom:14px;letter-spacing:1px;text-transform:uppercase;}
+  .skill-list{display:flex;flex-wrap:wrap;gap:8px;}
+  .skill-list span{
+    font-family:var(--mono);font-size:12.5px;background:var(--surface-2);
+    border:1px solid var(--line);padding:5px 10px;border-radius:5px;color:var(--text);
+  }
+
+  /* LEADERSHIP */
+  .lead-card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;}
+  .lead-card .exp-role{margin-bottom:2px;}
+  .lead-card .exp-org{margin-bottom:12px;}
+  .lead-card ul{padding-left:18px;color:var(--muted);font-size:14.5px;}
+  .lead-card li{margin-bottom:6px;}
+
+  /* CONTACT / FOOTER */
+  footer{
+    border-top:1px solid var(--line);padding:70px 24px;text-align:center;position:relative;z-index:1;
+  }
+  footer .eyebrow{justify-content:center;}
+  footer h2{font-family:var(--mono);font-size:clamp(26px,5vw,40px);margin-bottom:20px;}
+  .contact-links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:26px;}
+  .footer-note{margin-top:60px;color:var(--muted);font-family:var(--mono);font-size:12px;}
+
+  @media(max-width:700px){
+    .navlinks{display:none;}
+    .about-grid{grid-template-columns:1fr;}
+    .exp-item{grid-template-columns:1fr;gap:8px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important;}
+  }
+
+  a:focus-visible, button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+</style>
+</head>
+<body>
+<canvas id="matrixCanvas"></canvas>
+<div class="grid-bg"></div>
+<div id="scrollbar"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<header>
+  <nav>
+    <div class="logo">root@<span>omsingh</span>:~$</div>
+    <ul class="navlinks">
+      <li><a href="#about">about</a></li>
+      <li><a href="#experience">experience</a></li>
+      <li><a href="#projects">projects</a></li>
+      <li><a href="#skills">skills</a></li>
+      <li><a href="#contact">contact</a></li>
+    </ul>
+    <div class="status"><span class="dot"></span>available</div>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="term">
+    <div class="term-bar">
+      <span class="t1"></span><span class="t2"></span><span class="t3"></span>
+      <span class="term-title">recon.py — running</span>
+    </div>
+    <div class="term-body" id="termBody"></div>
+  </div>
+
+  <h1 class="hero-name glitch" data-text="Om Singh">Om Singh</h1>
+  <div class="hero-role">Cyber Security Engineer &amp; Full-Stack Developer</div>
+  <p class="hero-desc">Final-year B.Tech CS (Cyber Security) student. VAPT, SOC, and secure software development — I break things carefully, then build them back stronger.</p>
+  <div class="hero-links">
+    <a class="btn primary" href="mailto:omsingh6@gmail.com">Contact me</a>
+    <a class="btn" href="https://github.com/ReckonZEVOC" target="_blank" rel="noopener">GitHub</a>
+    <a class="btn" href="https://linkedin.com/in/omsingh-cyber" target="_blank" rel="noopener">LinkedIn</a>
+  </div>
+</section>
+
+<section id="about">
+  <div class="eyebrow">whoami</div>
+  <h2 class="sec-title">About</h2>
+  <div class="about-grid reveal">
+    <div class="about-text">
+      <p>I'm a final-year <strong>Computer Science (Cyber Security)</strong> student at Guru Nanak Institute of Technology, Hyderabad, graduating <strong>April 2027</strong>.</p>
+      <p>Over two internships at <strong>Supraja Technologies</strong>, I've worked hands-on with vulnerability assessments, penetration testing, network analysis, and SOC operations — while also building secure applications in Java and Python.</p>
+      <p>I enjoy the overlap of offense and defense: finding weaknesses through VAPT, then engineering software that closes them.</p>
+    </div>
+    <div class="info-card">
+      <div class="info-row"><span class="k">location</span><span class="v">Hyderabad, IN</span></div>
+      <div class="info-row"><span class="k">education</span><span class="v">B.Tech CSE (Cyber Sec)</span></div>
+      <div class="info-row"><span class="k">institute</span><span class="v">GNIT</span></div>
+      <div class="info-row"><span class="k">graduating</span><span class="v">2027</span></div>
+      <div class="info-row"><span class="k">phone</span><span class="v">8441858342</span></div>
+      <div class="info-row"><span class="k">email</span><span class="v">2omsingh6@gmail.com</span></div>
+    </div>
+  </div>
+  <div class="stats-strip reveal">
+    <div class="stat"><div class="num" data-count="2">0</div><div class="lbl">Internships</div></div>
+    <div class="stat"><div class="num" data-count="3">0</div><div class="lbl">Projects</div></div>
+    <div class="stat"><div class="num" data-count="13">0</div><div class="lbl">Tools &amp; Tech</div></div>
+    <div class="stat"><div class="num" data-count="2027">0</div><div class="lbl">Grad Year</div></div>
+  </div>
+</section>
+
+<section id="experience">
+  <div class="eyebrow">history --experience</div>
+  <h2 class="sec-title">Experience</h2>
+
+  <div class="exp-item reveal">
+    <div class="exp-date">Sep 2025 – Jan 2026</div>
+    <div>
+      <div class="exp-role">Cyber Security Intern</div>
+      <div class="exp-org">Supraja Technologies — Hyderabad</div>
+      <ul>
+        <li>Conducted advanced VAPT using Burp Suite and OWASP testing methodologies.</li>
+        <li>Applied advanced VAPT methodologies aligned with OWASP security practices.</li>
+        <li>Gained hands-on SOC exposure: security monitoring, incident analysis, log investigation.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="exp-item reveal">
+    <div class="exp-date">May 2025 – Aug 2025</div>
+    <div>
+      <div class="exp-role">Cyber Security Intern</div>
+      <div class="exp-org">Supraja Technologies — Hyderabad</div>
+      <ul>
+        <li>Conducted VAPT using ethical hacking methodologies to identify and analyze security weaknesses.</li>
+        <li>Performed network analysis (Wireshark) and network scanning (Nmap) to surface open ports and risks.</li>
+        <li>Led development of an Automated Reconnaissance Tool — WHOIS, DNS enumeration, port scanning, subdomain discovery, report generation.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="projects">
+  <div class="eyebrow">ls ./projects</div>
+  <h2 class="sec-title">Projects</h2>
+  <div class="proj-grid">
+    <div class="proj-card reveal">
+      <div class="proj-tag">RECON / OSINT</div>
+      <div class="proj-name">Automated Reconnaissance Tool</div>
+      <div class="proj-stack"><span>Python</span><span>Selenium</span><span>Nmap</span></div>
+      <p>GUI-based recon tool combining WHOIS lookup, DNS enumeration, subdomain discovery, and Nmap port scanning — with automated screenshots and PDF report generation, shared via email.</p>
+    </div>
+    <div class="proj-card reveal">
+      <div class="proj-tag">APPSEC</div>
+      <div class="proj-name">Secure Password Manager</div>
+      <div class="proj-stack"><span>Java</span><span>Spring Boot</span><span>H2</span></div>
+      <p>Credential manager with password strength analysis to flag weak or reused passwords, and encryption to protect stored data.</p>
+    </div>
+    <div class="proj-card reveal">
+      <div class="proj-tag">DEFENSE</div>
+      <div class="proj-name">Honeypot Attack Detection</div>
+      <div class="proj-stack"><span>Java</span><span>JSP</span><span>Servlets</span><span>MySQL</span></div>
+      <p>Cloud-based honeypot to detect and monitor malicious activity, diverting attackers while collecting intel — built with authentication, monitoring, and file-sharing modules, UML-designed.</p>
+    </div>
+  </div>
+</section>
+
+<section id="skills">
+  <div class="eyebrow">cat skills.json</div>
+  <h2 class="sec-title">Skills</h2>
+  <div class="skill-groups">
+    <div class="skill-group reveal">
+      <h3>Languages</h3>
+      <div class="skill-list"><span>Java</span><span>Python</span><span>SQL</span><span>HTML</span><span>CSS</span></div>
+    </div>
+    <div class="skill-group reveal">
+      <h3>Core CS</h3>
+      <div class="skill-list"><span>DSA</span><span>OOP</span><span>OS</span><span>Networks</span><span>DBMS</span></div>
+    </div>
+    <div class="skill-group reveal">
+      <h3>Cybersecurity</h3>
+      <div class="skill-list"><span>Network Security</span><span>Web Security</span><span>Pen Testing</span><span>OSINT</span><span>Cryptography</span></div>
+    </div>
+    <div class="skill-group reveal">
+      <h3>Tools</h3>
+      <div class="skill-list"><span>Git</span><span>Linux</span><span>VS Code</span><span>Eclipse</span><span>Burp Suite</span><span>Wireshark</span><span>Nmap</span><span>Metasploit</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="leadership">
+  <div class="eyebrow">whoami --extra</div>
+  <h2 class="sec-title">Leadership</h2>
+  <div class="lead-card reveal">
+    <div class="exp-role">Media Coordinator</div>
+    <div class="exp-org">IEEE Student Branch, GNIT — 2024 – 2025</div>
+    <ul>
+      <li>Created promotional videos, event highlights, and digital content for IEEE technical events and workshops.</li>
+      <li>Collaborated with the organizing team to plan and execute technical seminars and coding events.</li>
+      <li>Designed digital media that increased student engagement across IEEE social platforms.</li>
+    </ul>
+  </div>
+</section>
+
+<footer id="contact">
+  <div class="eyebrow">connect --now</div>
+  <h2>Let's talk security.</h2>
+  <p style="color:var(--muted);max-width:420px;margin:0 auto;">Open to cyber security, SOC, and software engineering roles.</p>
+  <div class="contact-links">
+    <a class="btn primary" href="mailto:2omsingh6@gmail.com">2omsingh6@gmail.com</a>
+    <a class="btn" href="tel:8441858342">8441858342</a>
+    <a class="btn" href="https://github.com/ReckonZEVOC" target="_blank" rel="noopener">github.com/ReckonZEVOC</a>
+    <a class="btn" href="https://linkedin.com/in/omsingh-cyber" target="_blank" rel="noopener">linkedin.com/in/omsingh-cyber</a>
+  </div>
+  <div class="footer-note">// end of file — thanks for scrolling</div>
+</footer>
+
+<script>
+  const lines = [
+    {p:"$ ", t:"whois om-singh --target career", cls:""},
+    {p:"", t:"Scanning target...", cls:"warn"},
+    {p:"", t:"Role: Cyber Security Engineer", cls:"ok"},
+    {p:"", t:"Skills: Java, Python, VAPT, SOC", cls:"ok"},
+    {p:"", t:"Status: OPEN TO OPPORTUNITIES", cls:"ok"},
+  ];
+  const body = document.getElementById('termBody');
+  let delay = 200;
+  lines.forEach((l,i)=>{
+    setTimeout(()=>{
+      const div = document.createElement('div');
+      div.className = 'term-line';
+      if(l.p){
+        div.innerHTML = '<span class="prompt">'+l.p+'</span><span class="term-out '+l.cls+'">'+l.t+'</span>';
+      } else {
+        div.innerHTML = '<span class="term-out '+l.cls+'">'+l.t+'</span>';
+      }
+      body.appendChild(div);
+      if(i === lines.length-1){
+        const cursorLine = document.createElement('div');
+        cursorLine.className = 'term-line';
+        cursorLine.innerHTML = '<span class="prompt">$ </span><span class="cursor"></span>';
+        body.appendChild(cursorLine);
+      }
+    }, delay);
+    delay += 550;
+  });
+
+  /* ---- Matrix rain ---- */
+  const canvas = document.getElementById('matrixCanvas');
+  const ctx = canvas.getContext('2d');
+  let w, h, cols, drops;
+  const glyphs = "01アイウエオカキクケコサシスセソ$#@!%&<>/\\";
+  function resize(){
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = 480;
+    cols = Math.floor(w / 18);
+    drops = new Array(cols).fill(0).map(()=>Math.random()*-40);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function drawMatrix(){
+    ctx.fillStyle = 'rgba(9,12,16,0.12)';
+    ctx.fillRect(0,0,w,h);
+    ctx.font = '14px JetBrains Mono';
+    for(let i=0;i<cols;i++){
+      const text = glyphs[Math.floor(Math.random()*glyphs.length)];
+      const x = i*18;
+      const y = drops[i]*18;
+      ctx.fillStyle = Math.random() > 0.94 ? '#f0a94e' : 'rgba(79,209,197,0.75)';
+      ctx.fillText(text, x, y);
+      if(y > h && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+    if(!reduceMotion) requestAnimationFrame(drawMatrix);
+  }
+  if(!reduceMotion){ drawMatrix(); } else { ctx.fillStyle='#090c10'; ctx.fillRect(0,0,w,h); }
+
+  /* ---- Scroll progress bar ---- */
+  const bar = document.getElementById('scrollbar');
+  window.addEventListener('scroll', ()=>{
+    const st = document.documentElement.scrollTop;
+    const sh = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+    bar.style.width = (st/sh*100) + '%';
+  });
+
+  /* ---- Custom cursor ring ---- */
+  const ring = document.getElementById('cursorRing');
+  window.addEventListener('mousemove', (e)=>{
+    ring.style.left = e.clientX + 'px';
+    ring.style.top = e.clientY + 'px';
+  });
+  document.querySelectorAll('a, .proj-card, .skill-list span').forEach(el=>{
+    el.addEventListener('mouseenter', ()=>{
+      ring.style.width='38px'; ring.style.height='38px';
+      ring.style.background='rgba(79,209,197,0.15)'; ring.style.borderColor='var(--warn)';
+    });
+    el.addEventListener('mouseleave', ()=>{
+      ring.style.width='22px'; ring.style.height='22px';
+      ring.style.background='transparent'; ring.style.borderColor='var(--accent)';
+    });
+  });
+
+  /* ---- Reveal on scroll ---- */
+  const revealEls = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      }
+    });
+  }, {threshold:0.15});
+  revealEls.forEach(el=>io.observe(el));
+
+  /* ---- Counter animation ---- */
+  const counters = document.querySelectorAll('.stat .num');
+  const counterIO = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        const el = entry.target;
+        const target = parseInt(el.dataset.count, 10);
+        const dur = 900;
+        const start = performance.now();
+        function tick(now){
+          const p = Math.min((now-start)/dur, 1);
+          el.textContent = Math.floor(p * target);
+          if(p < 1) requestAnimationFrame(tick);
+          else el.textContent = target;
+        }
+        requestAnimationFrame(tick);
+        counterIO.unobserve(el);
+      }
+    });
+  }, {threshold:0.5});
+  counters.forEach(el=>counterIO.observe(el));
+
+  /* ---- Project card tilt ---- */
+  document.querySelectorAll('.proj-card').forEach(card=>{
+    card.addEventListener('mousemove', (e)=>{
+      const r = card.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      const rx = ((y / r.height) - 0.5) * -8;
+      const ry = ((x / r.width) - 0.5) * 8;
+      card.style.transform = `perspective(600px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+    });
+    card.addEventListener('mouseleave', ()=>{
+      card.style.transform = '';
+    });
+  });
+</script>
+
+</body>
+</html>
