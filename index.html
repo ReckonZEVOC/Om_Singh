@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Om Singh — Cyber Security Engineer</title>
+<meta name="description" content="Om Singh — Cyber Security Engineer & Full-Stack Developer. VAPT, SOC, and secure software development. Final-year B.Tech CS (Cyber Security) student.">
+<meta property="og:title" content="Om Singh — Cyber Security Engineer">
+<meta property="og:description" content="VAPT, SOC, and secure software development. Explore my projects and experience.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#090c10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23090c10'/%3E%3Ctext x='50' y='68' font-size='60' text-anchor='middle' fill='%234fd1c5' font-family='monospace'%3E%3E_%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -241,10 +247,45 @@
   .footer-note{margin-top:60px;color:var(--muted);font-family:var(--mono);font-size:12px;}
 
   @media(max-width:700px){
-    .navlinks{display:none;}
+    .navlinks{
+      position:fixed;top:57px;left:0;right:0;background:var(--surface);
+      flex-direction:column;gap:0;border-bottom:1px solid var(--line);
+      max-height:0;overflow:hidden;transition:max-height .3s ease;display:flex;
+    }
+    .navlinks.open{max-height:300px;}
+    .navlinks li{border-top:1px solid var(--line);}
+    .navlinks a{display:block;padding:16px 24px;}
+    .hamburger{display:flex !important;}
     .about-grid{grid-template-columns:1fr;}
     .exp-item{grid-template-columns:1fr;gap:8px;}
   }
+
+  .hamburger{
+    display:none;flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;padding:6px;
+  }
+  .hamburger span{width:22px;height:2px;background:var(--accent);transition:transform .25s, opacity .25s;}
+  .hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+  .hamburger.open span:nth-child(2){opacity:0;}
+  .hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+
+  .navlinks a.active{color:var(--accent);}
+
+  .copy-btn{
+    font-family:var(--mono);font-size:13px;padding:10px 18px;border-radius:6px;
+    border:1px solid var(--line);color:var(--text);background:none;cursor:pointer;transition:all .2s;
+  }
+  .copy-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .copy-btn.copied{border-color:var(--accent);color:var(--accent);}
+
+  #easterEgg{
+    position:fixed;inset:0;z-index:300;background:rgba(2,4,6,0.96);
+    display:none;align-items:center;justify-content:center;flex-direction:column;
+    font-family:var(--mono);color:var(--accent);text-align:center;
+  }
+  #easterEgg.show{display:flex;}
+  #easterEgg h2{font-size:clamp(28px,6vw,52px);letter-spacing:2px;text-shadow:0 0 20px var(--accent);}
+  #easterEgg p{color:var(--muted);margin-top:14px;font-size:13px;}
+  #easterEgg .close-egg{margin-top:28px;}
 
   @media (prefers-reduced-motion: reduce){
     *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important;}
@@ -262,7 +303,7 @@
 <header>
   <nav>
     <div class="logo">root@<span>omsingh</span>:~$</div>
-    <ul class="navlinks">
+    <ul class="navlinks" id="navLinks">
       <li><a href="#about">about</a></li>
       <li><a href="#experience">experience</a></li>
       <li><a href="#projects">projects</a></li>
@@ -270,6 +311,7 @@
       <li><a href="#contact">contact</a></li>
     </ul>
     <div class="status"><span class="dot"></span>available</div>
+    <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
   </nav>
 </header>
 
@@ -287,8 +329,10 @@
   <p class="hero-desc">Final-year B.Tech CS (Cyber Security) student. VAPT, SOC, and secure software development — I break things carefully, then build them back stronger.</p>
   <div class="hero-links">
     <a class="btn primary" href="mailto:omsingh6@gmail.com">Contact me</a>
+    <a class="btn" href="./resume.pdf" download>Download Resume</a>
     <a class="btn" href="https://github.com/ReckonZEVOC" target="_blank" rel="noopener">GitHub</a>
     <a class="btn" href="https://linkedin.com/in/omsingh-cyber" target="_blank" rel="noopener">LinkedIn</a>
+    <button class="copy-btn" id="copyEmailBtn">Copy email</button>
   </div>
 </section>
 
@@ -424,6 +468,12 @@
   <div class="footer-note">// end of file — thanks for scrolling</div>
 </footer>
 
+<div id="easterEgg">
+  <h2>&gt; ACCESS GRANTED_</h2>
+  <p>You found the secret. Konami-coded, like a true hacker.</p>
+  <button class="btn primary close-egg" id="closeEgg">exit()</button>
+</div>
+
 <script>
   const lines = [
     {p:"$ ", t:"whois om-singh --target career", cls:""},
@@ -461,7 +511,7 @@
   const glyphs = "01アイウエオカキクケコサシスセソ$#@!%&<>/\\";
   function resize(){
     w = canvas.width = window.innerWidth;
-    h = canvas.height = 480;
+    h = canvas.height = Math.max(document.querySelector('.hero').offsetHeight + 140, 500);
     cols = Math.floor(w / 18);
     drops = new Array(cols).fill(0).map(()=>Math.random()*-40);
   }
@@ -556,6 +606,67 @@
     card.addEventListener('mouseleave', ()=>{
       card.style.transform = '';
     });
+  });
+
+  /* ---- Mobile hamburger menu ---- */
+  const hamburger = document.getElementById('hamburger');
+  const navLinks = document.getElementById('navLinks');
+  hamburger.addEventListener('click', ()=>{
+    hamburger.classList.toggle('open');
+    navLinks.classList.toggle('open');
+  });
+  navLinks.querySelectorAll('a').forEach(a=>{
+    a.addEventListener('click', ()=>{
+      hamburger.classList.remove('open');
+      navLinks.classList.remove('open');
+    });
+  });
+
+  /* ---- Active nav link on scroll ---- */
+  const sections = document.querySelectorAll('section[id]');
+  const navA = document.querySelectorAll('.navlinks a');
+  const navIO = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      const id = entry.target.getAttribute('id');
+      const link = document.querySelector('.navlinks a[href="#'+id+'"]');
+      if(!link) return;
+      if(entry.isIntersecting){
+        navA.forEach(a=>a.classList.remove('active'));
+        link.classList.add('active');
+      }
+    });
+  }, {rootMargin:'-40% 0px -50% 0px'});
+  sections.forEach(s=>navIO.observe(s));
+
+  /* ---- Copy email button ---- */
+  const copyBtn = document.getElementById('copyEmailBtn');
+  copyBtn.addEventListener('click', async ()=>{
+    try{
+      await navigator.clipboard.writeText('2omsingh6@gmail.com');
+      copyBtn.textContent = 'Copied!';
+      copyBtn.classList.add('copied');
+      setTimeout(()=>{ copyBtn.textContent = 'Copy email'; copyBtn.classList.remove('copied'); }, 1800);
+    }catch(e){
+      copyBtn.textContent = '2omsingh6@gmail.com';
+    }
+  });
+
+  /* ---- Konami code easter egg ---- */
+  const konami = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let kIndex = 0;
+  window.addEventListener('keydown', (e)=>{
+    if(e.key === konami[kIndex]){
+      kIndex++;
+      if(kIndex === konami.length){
+        document.getElementById('easterEgg').classList.add('show');
+        kIndex = 0;
+      }
+    } else {
+      kIndex = (e.key === konami[0]) ? 1 : 0;
+    }
+  });
+  document.getElementById('closeEgg').addEventListener('click', ()=>{
+    document.getElementById('easterEgg').classList.remove('show');
   });
 </script>
 
